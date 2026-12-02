@@ -1,0 +1,99 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Authenticated Maharashtra SSC Class 10 student profile and study preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the student." },
+        "displayName": { "type": "string", "description": "Student full name." },
+        "email": { "type": "string", "description": "Student email address." },
+        "mobileNumber": { "type": "string", "description": "Optional student or parent mobile number." },
+        "schoolName": { "type": "string", "description": "SSC school name." },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["ENGLISH", "MARATHI", "HINDI"],
+          "description": "Preferred medium/UI language."
+        },
+        "targetPercentage": { "type": "integer", "description": "Target SSC board percentage (35-100)." },
+        "boardMedium": { "type": "string", "description": "SSC board medium (English, Semi-English, Marathi, Hindi)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": ["userId", "displayName", "preferredLanguage", "targetPercentage", "createdAt", "updatedAt"]
+    },
+    "TestAttempt": {
+      "title": "TestAttempt",
+      "description": "Completed AI or Mock test attempt with score, grade, weak topics, and suggestions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the student." },
+        "subjectId": { "type": "string", "description": "SSC subject identifier." },
+        "subjectName": { "type": "string", "description": "Display name of the SSC subject." },
+        "scope": { "type": "string", "description": "Chapter name or Full Syllabus." },
+        "difficulty": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD"], "description": "Difficulty level." },
+        "language": { "type": "string", "enum": ["ENGLISH", "MARATHI", "HINDI"], "description": "Language of test." },
+        "questionCount": { "type": "integer", "description": "Number of questions in the test." },
+        "correctCount": { "type": "integer", "description": "Number of correct answers." },
+        "wrongCount": { "type": "integer", "description": "Number of wrong answers." },
+        "scoredMarks": { "type": "integer", "description": "Total marks obtained." },
+        "totalMarks": { "type": "integer", "description": "Maximum marks." },
+        "percentage": { "type": "number", "description": "Percentage score (0-100)." },
+        "grade": { "type": "string", "description": "Calculated SSC grade label." },
+        "weakTopics": { "type": "array", "description": "Identified weak topics from the attempt." },
+        "suggestions": { "type": "string", "description": "Personalized study suggestions." },
+        "durationSeconds": { "type": "integer", "description": "Time taken in seconds." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." }
+      },
+      "required": [
+        "userId",
+        "subjectId",
+        "subjectName",
+        "scope",
+        "difficulty",
+        "language",
+        "questionCount",
+        "correctCount",
+        "wrongCount",
+        "scoredMarks",
+        "totalMarks",
+        "percentage",
+        "grade",
+        "weakTopics",
+        "suggestions",
+        "durationSeconds",
+        "createdAt"
+      ]
+    },
+    "ChapterProgress": {
+      "title": "ChapterProgress",
+      "description": "Completion and study state for a single SSC syllabus chapter.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the student." },
+        "subjectId": { "type": "string", "description": "SSC subject identifier." },
+        "chapterId": { "type": "string", "description": "Chapter identifier." },
+        "chapterTitle": { "type": "string", "description": "Chapter display title." },
+        "completed": { "type": "boolean", "description": "Whether the student marked the chapter completed." },
+        "notesRead": { "type": "boolean", "description": "Whether the student read the chapter notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "subjectId", "chapterId", "chapterTitle", "completed", "notesRead", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Student profile and preferences document owned by the authenticated user."
+    },
+    "/users/{userId}/testAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/TestAttempt" },
+      "description": "Subcollection storing completed test attempts for the student."
+    },
+    "/users/{userId}/chapterProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/ChapterProgress" },
+      "description": "Subcollection storing chapter completion progress for the student."
+    }
+  }
+}

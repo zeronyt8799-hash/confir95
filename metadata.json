@@ -1,0 +1,6 @@
+{
+  "name": "Confirm 95%",
+  "description": "Maharashtra State Board SSC Class 10 study companion with AI tutor, AI all-subjects test system, previous year papers, English mastery, and student progress tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

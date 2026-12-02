@@ -1,0 +1,147 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['ENGLISH', 'MARATHI', 'HINDI'];
+    }
+
+    function isValidDifficulty(diff) {
+      return diff in ['EASY', 'MEDIUM', 'HARD'];
+    }
+
+    function isValidStudentProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('mobileNumber' in data) || (data.mobileNumber is string && data.mobileNumber.size() <= 20)) &&
+             (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 120)) &&
+             isValidLanguage(data.preferredLanguage) &&
+             data.targetPercentage is int && data.targetPercentage >= 35 && data.targetPercentage <= 100 &&
+             (!('boardMedium' in data) || (data.boardMedium is string && data.boardMedium.size() <= 40)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTestAttempt(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 40 &&
+             data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 80 &&
+             data.scope is string && data.scope.size() >= 1 && data.scope.size() <= 120 &&
+             isValidDifficulty(data.difficulty) &&
+             isValidLanguage(data.language) &&
+             data.questionCount is int && data.questionCount >= 1 && data.questionCount <= 100 &&
+             data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 100 &&
+             data.wrongCount is int && data.wrongCount >= 0 && data.wrongCount <= 100 &&
+             data.scoredMarks is int && data.scoredMarks >= 0 && data.scoredMarks <= 500 &&
+             data.totalMarks is int && data.totalMarks >= 1 && data.totalMarks <= 500 &&
+             (data.percentage is float || data.percentage is int) && data.percentage >= 0 && data.percentage <= 100 &&
+             data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 40 &&
+             data.weakTopics is list && data.weakTopics.size() <= 15 &&
+             (data.weakTopics.size() == 0 || data.weakTopics[0] is string) &&
+             data.suggestions is string && data.suggestions.size() <= 1500 &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 18000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidChapterProgress(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 40 &&
+             data.chapterId is string && data.chapterId.size() >= 1 && data.chapterId.size() <= 60 &&
+             data.chapterTitle is string && data.chapterTitle.size() >= 1 && data.chapterTitle.size() <= 150 &&
+             data.completed is bool &&
+             data.notesRead is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'preferredLanguage', 'targetPercentage', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'mobileNumber', 'schoolName', 'preferredLanguage', 'targetPercentage', 'boardMedium', 'createdAt', 'updatedAt']) &&
+                       isValidStudentProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidStudentProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'mobileNumber', 'schoolName', 'preferredLanguage', 'targetPercentage', 'boardMedium', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /testAttempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'subjectId', 'subjectName', 'scope', 'difficulty', 'language',
+                           'questionCount', 'correctCount', 'wrongCount', 'scoredMarks', 'totalMarks',
+                           'percentage', 'grade', 'weakTopics', 'suggestions', 'durationSeconds', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'subjectId', 'subjectName', 'scope', 'difficulty', 'language',
+                           'questionCount', 'correctCount', 'wrongCount', 'scoredMarks', 'totalMarks',
+                           'percentage', 'grade', 'weakTopics', 'suggestions', 'durationSeconds', 'createdAt'
+                         ]) &&
+                         isValidTestAttempt(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+
+      match /chapterProgress/{progressId} {
+        allow get: if isOwner(userId) && isValidId(progressId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(progressId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'subjectId', 'chapterId', 'chapterTitle', 'completed', 'notesRead', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'subjectId', 'chapterId', 'chapterTitle', 'completed', 'notesRead', 'createdAt', 'updatedAt']) &&
+                         isValidChapterProgress(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(progressId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidChapterProgress(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'notesRead', 'chapterTitle', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(progressId);
+      }
+    }
+  }
+}
